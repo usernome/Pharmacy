@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pharmacy — Dorixona boshqaruv platformasi</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #f4f7f5;
+    --surface: #ffffff;
+    --ink: #16261f;
+    --ink-soft: #4a5f56;
+    --line: #e1e9e4;
+    --primary: #0f7a5a;
+    --primary-dark: #0a5b43;
+    --primary-soft: #e3f3ec;
+    --accent: #d98a2b;
+    --danger: #c0392b;
+    --danger-soft: #fbe9e7;
+    --warn: #b8860b;
+    --warn-soft: #fdf4e0;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(16,38,31,.04), 0 8px 24px rgba(16,38,31,.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 { font-family: 'Fraunces', serif; font-weight: 600; }
+
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ---------- LOGIN ---------- */
+  #login {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(circle at 20% 20%, #d6ece2 0%, transparent 45%),
+      radial-gradient(circle at 80% 80%, #cfe7dd 0%, transparent 45%),
+      var(--bg);
+    z-index: 100;
+  }
+  .login-card {
+    background: var(--surface);
+    width: 380px; max-width: 92vw;
+    padding: 42px 36px;
+    border-radius: 22px;
+    box-shadow: 0 20px 60px rgba(16,38,31,.12);
+    border: 1px solid var(--line);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 28px;
+  }
+  .brand .pill {
+    width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 24px; font-family: 'Fraunces', serif;
+  }
+  .brand b { font-family: 'Fraunces', serif; font-size: 22px; }
+  .brand small { display: block; color: var(--ink-soft); font-size: 12px; }
+
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; color: var(--ink-soft); }
+  input, select {
+    width: 100%; padding: 11px 13px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-family: inherit; font-size: 14px; background: #fafcfb; color: var(--ink);
+    transition: border .15s, box-shadow .15s;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+
+  .btn {
+    background: var(--primary); color: #fff;
+    border: none; padding: 11px 18px; border-radius: 10px;
+    font-size: 14px; font-weight: 600;
+    transition: background .15s, transform .05s;
+  }
+  .btn:hover { background: var(--primary-dark); }
+  .btn:active { transform: translateY(1px); }
+  .btn.full { width: 100%; margin-top: 22px; padding: 13px; }
+  .btn.ghost { background: transparent; color: var(--primary); border: 1px solid var(--line); }
+  .btn.ghost:hover { background: var(--primary-soft); }
+  .btn.sm { padding: 7px 12px; font-size: 13px; }
+  .btn.danger { background: var(--danger); }
+  .btn.danger:hover { background: #a8332a; }
+  .hint { margin-top: 16px; font-size: 12px; color: var(--ink-soft); text-align: center; line-height: 1.7; }
+  .err { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+  /* ---------- APP SHELL ---------- */
+  #app { display: none; min-height: 100vh; }
+  .layout { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+
+  .side {
+    background: #0d3528; color: #cfe4da;
+    padding: 24px 16px; position: sticky; top: 0; height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  .side .brand { margin-bottom: 30px; }
+  .side .brand .pill { background: rgba(255,255,255,.12); }
+  .side .brand b, .side .brand small { color: #fff; }
+  .side .brand small { color: #9cc4b4; }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav a {
+    display: flex; align-items: center; gap: 11px;
+    padding: 11px 13px; border-radius: 10px;
+    color: #b6d4c8; text-decoration: none; font-size: 14px; font-weight: 500;
+    transition: background .12s, color .12s;
+  }
+  .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .nav a.active { background: var(--primary); color: #fff; }
+  .nav a .ic { width: 18px; text-align: center; }
+  .nav a.hidden { display: none; }
+
+  .userbox {
+    border-top: 1px solid rgba(255,255,255,.1); padding-top: 16px; margin-top: 12px;
+    font-size: 13px;
+  }
+  .userbox .who { color: #fff; font-weight: 600; }
+  .userbox .role { color: #9cc4b4; font-size: 12px; text-transform: capitalize; }
+
+  .main { padding: 28px 34px 60px; overflow-x: hidden; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .topbar h2 { font-size: 26px; }
+  .topbar .sub { color: var(--ink-soft); font-size: 13px; margin-top: 2px; }
+
+  .view { display: none; animation: fade .25s ease; }
+  .view.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- CARDS / STATS ---------- */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 26px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow);
+  }
+  .stat .lab { font-size: 12.5px; color: var(--ink-soft); font-weight: 600; }
+  .stat .val { font-family: 'Fraunces', serif; font-size: 30px; margin-top: 6px; }
+  .stat .val.green { color: var(--primary); }
+  .stat .val.warn { color: var(--warn); }
+  .stat .val.danger { color: var(--danger); }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 22px;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--line);
+  }
+  .panel-head h3 { font-size: 17px; }
+  .panel-body { padding: 18px 20px; }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .toolbar input, .toolbar select { width: auto; min-width: 180px; }
+  .grow { flex: 1; }
+
+  /* ---------- TABLE ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); font-weight: 700; }
+  tbody tr:hover { background: #f8faf9; }
+  td .row-actions { display: flex; gap: 6px; }
+  .tbl-wrap { overflow-x: auto; }
+  .empty { text-align: center; color: var(--ink-soft); padding: 34px; font-style: italic; }
+
+  .badge { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 20px; display: inline-block; }
+  .badge.ok { background: var(--primary-soft); color: var(--primary-dark); }
+  .badge.low { background: var(--warn-soft); color: var(--warn); }
+  .badge.exp { background: var(--danger-soft); color: var(--danger); }
+
+  .iconbtn {
+    background: transparent; border: 1px solid var(--line); border-radius: 8px;
+    padding: 5px 8px; font-size: 13px; color: var(--ink-soft);
+  }
+  .iconbtn:hover { border-color: var(--primary); color: var(--primary); }
+  .iconbtn.del:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* ---------- MODAL ---------- */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(13,53,40,.4);
+    display: none; align-items: center; justify-content: center; z-index: 50;
+    padding: 20px; backdrop-filter: blur(2px);
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 18px; width: 480px; max-width: 100%;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 70px rgba(0,0,0,.25);
+  }
+  .modal-head { padding: 20px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .modal-head h3 { font-size: 19px; }
+  .modal-body { padding: 20px 24px; }
+  .modal-foot { padding: 16px 24px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; }
+  .x { background: none; border: none; font-size: 22px; color: var(--ink-soft); line-height: 1; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* ---------- ALERTS / TOAST ---------- */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 200;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .toast {
+    background: var(--ink); color: #fff; padding: 13px 18px; border-radius: 11px;
+    font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2);
+    animation: slidein .3s ease; max-width: 320px;
+  }
+  .toast.ok { background: var(--primary-dark); }
+  .toast.err { background: var(--danger); }
+  .toast.warn { background: var(--warn); }
+  @keyframes slidein { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+
+  .alert-banner {
+    background: var(--warn-soft); border: 1px solid #f0d896; color: #7a5a08;
+    padding: 12px 16px; border-radius: 11px; font-size: 13.5px; margin-bottom: 18px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .alert-banner.danger { background: var(--danger-soft); border-color: #f3c6c0; color: #8a2820; }
+
+  /* ---------- POS / SAVDO ---------- */
+  .pos { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; align-items: start; }
+  .cart-line { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+  .cart-line .nm { font-weight: 600; }
+  .cart-total { display: flex; justify-content: space-between; font-size: 20px; font-family: 'Fraunces', serif; margin-top: 14px; padding-top: 14px; border-top: 2px solid var(--ink); }
+  .qty-input { width: 64px !important; min-width: 0 !important; padding: 6px 8px; }
+
+  .mono { font-variant-numeric: tabular-nums; }
+  .right { text-align: right; }
+  .pay-toggle { display: flex; gap: 8px; margin-top: 6px; }
+  .pay-toggle button { flex: 1; padding: 10px; border: 1px solid var(--line); background: #fafcfb; border-radius: 10px; font-weight: 600; color: var(--ink-soft); }
+  .pay-toggle button.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; flex-direction: column; }
+    .nav { flex-direction: row; flex-wrap: wrap; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .pos { grid-template-columns: 1fr; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login">
+  <div class="login-card">
+    <div class="brand">
+      <div class="pill">℞</div>
+      <div><b>Pharmacy</b><small>Dorixona boshqaruv platformasi</small></div>
+    </div>
+    <label>Login</label>
+    <input id="lg-user" placeholder="masalan: admin" autocomplete="off">
+    <label>Parol</label>
+    <input id="lg-pass" type="password" placeholder="••••••">
+    <div class="err" id="lg-err"></div>
+    <button class="btn full" onclick="doLogin()">Tizimga kirish</button>
+    <div class="hint">
+      Sinov uchun: <b>admin / admin</b> · <b>rahbar / 123</b><br>
+      <b>farmatsevt / 123</b> · <b>omborchi / 123</b>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <div class="layout">
+    <aside class="side">
+      <div class="brand">
+        <div class="pill">℞</div>
+        <div><b>Pharmacy</b><small>boshqaruv tizimi</small></div>
+      </div>
+      <nav class="nav" id="nav">
+        <a data-view="dash" class="active" onclick="nav('dash')"><span class="ic">▦</span> Boshqaruv paneli</a>
+        <a data-view="drugs" onclick="nav('drugs')"><span class="ic">💊</span> Dori vositalari</a>
+        <a data-view="sale" data-role="admin,rahbar,farmatsevt" onclick="nav('sale')"><span class="ic">🛒</span> Savdo</a>
+        <a data-view="clients" onclick="nav('clients')"><span class="ic">👥</span> Mijozlar</a>
+        <a data-view="store" data-role="admin,rahbar,omborchi" onclick="nav('store')"><span class="ic">📦</span> Ombor</a>
+        <a data-view="reports" data-role="admin,rahbar" onclick="nav('reports')"><span class="ic">📊</span> Hisobotlar</a>
+        <a data-view="users" data-role="admin" onclick="nav('users')"><span class="ic">⚙️</span> Foydalanuvchilar</a>
+      </nav>
+      <div class="userbox">
+        <div class="who" id="ub-name">—</div>
+        <div class="role" id="ub-role">—</div>
+        <button class="btn ghost sm" style="margin-top:12px;width:100%;color:#cfe4da;border-color:rgba(255,255,255,.15)" onclick="logout()">Chiqish</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- DASHBOARD -->
+      <section class="view active" id="v-dash">
+        <div class="topbar"><div><h2>Boshqaruv paneli</h2><div class="sub" id="dash-greet"></div></div></div>
+        <div id="dash-alerts"></div>
+        <div class="stats" id="dash-stats"></div>
+        <div class="panel">
+          <div class="panel-head"><h3>So‘nggi savdolar</h3></div>
+          <div class="panel-body tbl-wrap"><table><thead><tr><th>Sana</th><th>Mijoz</th><th>Xodim</th><th>To‘lov</th><th class="right">Summa</th></tr></thead><tbody id="dash-sales"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- DRUGS -->
+      <section class="view" id="v-drugs">
+        <div class="topbar"><div><h2>Dori vositalari</h2><div class="sub">Dorilarni qo‘shish, tahrirlash, qidirish va nazorat qilish</div></div>
+          <button class="btn" onclick="openDrug()">+ Yangi dori</button></div>
+        <div class="panel">
+          <div class="panel-head"><div class="toolbar grow"><input id="drug-search" placeholder="Nomi yoki ishlab chiqaruvchi bo‘yicha qidirish…" oninput="renderDrugs()"><select id="drug-filter" onchange="renderDrugs()"><option value="">Barchasi</option><option value="low">Kam qolgan</option><option value="exp">Muddati yaqin</option></select></div></div>
+          <div class="panel-body tbl-wrap"><table><thead><tr><th>Nomi</th><th>Turi</th><th>Ishlab chiqaruvchi</th><th>Doza</th><th class="right">Narx</th><th class="right">Miqdor</th><th>Yaroqlilik</th><th>Holat</th><th></th></tr></thead><tbody id="drugs-body"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- SALE -->
+      <section class="view" id="v-sale">
+        <div class="topbar"><div><h2>Savdo</h2><div class="sub">Mijozga dori sotish</div></div></div>
+        <div class="pos">
+          <div class="panel">
+            <div class="panel-head"><div class="toolbar grow"><input id="sale-search" placeholder="Dori qidirish…" oninput="renderSaleList()" class="grow"></div></div>
+            <div class="panel-body tbl-wrap" style="max-height:460px;overflow-y:auto"><table><thead><tr><th>Dori</th><th class="right">Narx</th><th class="right">Qoldiq</th><th></th></tr></thead><tbody id="sale-list"></tbody></table></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Savatcha</h3></div>
+            <div class="panel-body">
+              <label>Mijoz (ixtiyoriy)</label>
+              <select id="sale-client"><option value="">— Mijozsiz —</option></select>
+              <div id="cart" style="margin-top:14px"></div>
+              <div class="cart-total"><span>Jami:</span><span class="mono" id="cart-total">0 so‘m</span></div>
+              <label>To‘lov turi</label>
+              <div class="pay-toggle">
+                <button id="pay-cash" class="on" onclick="setPay('naqd')">Naqd pul</button>
+                <button id="pay-card" onclick="setPay('karta')">Bank kartasi</button>
+              </div>
+              <button class="btn full" onclick="confirmSale()">Sotuvni tasdiqlash</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIENTS -->
+      <section class="view" id="v-clients">
+        <div class="topbar"><div><h2>Mijozlar</h2><div class="sub">Mijoz ma’lumotlari va xaridlar tarixi</div></div>
+          <button class="btn" onclick="openClient()">+ Yangi mijoz</button></div>
+        <div class="panel">
+          <div class="panel-head"><div class="toolbar grow"><input id="client-search" placeholder="Ism yoki telefon bo‘yicha qidirish…" oninput="renderClients()"></div></div>
+          <div class="panel-body tbl-wrap"><table><thead><tr><th>Ism familiya</th><th>Telefon</th><th class="right">Xaridlar soni</th><th class="right">Jami xarid</th><th></th></tr></thead><tbody id="clients-body"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- STORE -->
+      <section class="view" id="v-store">
+        <div class="topbar"><div><h2>Ombor</h2><div class="sub">Kirim, chiqim va qoldiq nazorati</div></div>
+          <button class="btn" onclick="openIncome()">+ Kirim qo‘shish</button></div>
+        <div class="stats" id="store-stats"></div>
+        <div class="panel">
+          <div class="panel-head"><h3>Ombor harakati (kirim / chiqim)</h3></div>
+          <div class="panel-body tbl-wrap"><table><thead><tr><th>Sana</th><th>Dori</th><th>Turi</th><th class="right">Miqdor</th><th>Izoh</th></tr></thead><tbody id="store-moves"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="view" id="v-reports">
+        <div class="topbar"><div><h2>Hisobotlar</h2><div class="sub">Dorixona faoliyati bo‘yicha tahlil</div></div>
+          <button class="btn ghost" onclick="window.print()">🖨 Chop etish</button></div>
+        <div class="stats" id="rep-stats"></div>
+        <div class="panel">
+          <div class="panel-head"><h3>Eng ko‘p sotilgan dorilar</h3></div>
+          <div class="panel-body tbl-wrap"><table><thead><tr><th>Dori</th><th class="right">Sotilgan miqdor</th><th class="right">Tushum</th></tr></thead><tbody id="rep-top"></tbody></table></div>
+        </div>
+        <div class="grid2" style="gap:22px">
+          <div class="panel"><div class="panel-head"><h3>Kam qolgan dorilar</h3></div><div class="panel-body tbl-wrap"><table><thead><tr><th>Dori</th><th class="right">Qoldiq</th></tr></thead><tbody id="rep-low"></tbody></table></div></div>
+          <div class="panel"><div class="panel-head"><h3>Muddati yaqinlashgan</h3></div><div class="panel-body tbl-wrap"><table><thead><tr><th>Dori</th><th>Yaroqlilik</th></tr></thead><tbody id="rep-exp"></tbody></table></div></div>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section class="view" id="v-users">
+        <div class="topbar"><div><h2>Foydalanuvchilar</h2><div class="sub">Faqat administrator uchun</div></div>
+          <button class="btn" onclick="openUser()">+ Yangi foydalanuvchi</button></div>
+        <div class="panel">
+          <div class="panel-body tbl-wrap"><table><thead><tr><th>Ism</th><th>Login</th><th>Rol</th><th></th></tr></thead><tbody id="users-body"></tbody></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modal-title">—</h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">Bekor qilish</button><button class="btn" id="modal-save">Saqlash</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   PHARMACY — barcha mantiq (LocalStorage bilan)
+   ============================================================ */
+const KEY = 'pharmacy_db_v1';
+const LOW_STOCK = 15;       // kam qolgan chegara
+const EXP_DAYS = 60;        // muddati yaqin (kun)
+
+let DB, USER, cart = [], payType = 'naqd', editId = null, modalType = null;
+
+/* ---------- DATA ---------- */
+function seed() {
+  const today = new Date();
+  const d = (days) => { const x = new Date(); x.setDate(x.getDate() + days); return x.toISOString().slice(0,10); };
+  return {
+    users: [
+      { id: 1, name: 'Administrator', login: 'admin', pass: 'admin', role: 'admin' },
+      { id: 2, name: 'Rahbar Karimov', login: 'rahbar', pass: '123', role: 'rahbar' },
+      { id: 3, name: 'Farmatsevt Aliyeva', login: 'farmatsevt', pass: '123', role: 'farmatsevt' },
+      { id: 4, name: 'Omborchi Yusupov', login: 'omborchi', pass: '123', role: 'omborchi' },
+    ],
+    drugs: [
+      { id: 1, name: 'Parasetamol', type: 'Tabletka', maker: 'Farmstandart', dose: '500mg', price: 8000, qty: 120, added: d(-30), exp: d(400) },
+      { id: 2, name: 'Analgin', type: 'Tabletka', maker: 'Nizhpharm', dose: '500mg', price: 6500, qty: 9, added: d(-60), exp: d(180) },
+      { id: 3, name: 'Amoksitsillin', type: 'Kapsula', maker: 'Sandoz', dose: '250mg', price: 24000, qty: 45, added: d(-15), exp: d(40) },
+      { id: 4, name: 'Aspirin', type: 'Tabletka', maker: 'Bayer', dose: '100mg', price: 12000, qty: 200, added: d(-10), exp: d(600) },
+      { id: 5, name: 'Suprastin', type: 'Tabletka', maker: 'Egis', dose: '25mg', price: 18000, qty: 7, added: d(-90), exp: d(25) },
+      { id: 6, name: 'Vitamin C', type: 'Tabletka', maker: 'Hemofarm', dose: '500mg', price: 15000, qty: 80, added: d(-5), exp: d(720) },
+    ],
+    clients: [
+      { id: 1, name: 'Dilshod Rasulov', phone: '+998 90 123 45 67' },
+      { id: 2, name: 'Maftuna Olimova', phone: '+998 91 234 56 78' },
+    ],
+    sales: [],
+    moves: [],
+    seq: { drug: 7, client: 3, user: 5, sale: 1, move: 1 },
+  };
+}
+function load() { try { DB = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { DB = seed(); } }
+function save() { localStorage.setItem(KEY, JSON.stringify(DB)); }
+function nextId(k) { return DB.seq[k]++; }
+function money(n) { return n.toLocaleString('ru-RU') + ' so‘m'; }
+function fmtDate(s) { return new Date(s).toLocaleDateString('ru-RU'); }
+function daysTo(s) { return Math.ceil((new Date(s) - new Date()) / 86400000); }
+
+/* ---------- TOAST ---------- */
+function toast(msg, type='ok') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type; t.textContent = msg;
+  document.getElementById('toast').appendChild(t);
+  setTimeout(() => { t.style.opacity = 0; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 3200);
+}
+
+/* ---------- AUTH ---------- */
+function doLogin() {
+  const u = document.getElementById('lg-user').value.trim();
+  const p = document.getElementById('lg-pass').value;
+  const found = DB.users.find(x => x.login === u && x.pass === p);
+  if (!found) { document.getElementById('lg-err').textContent = 'Login yoki parol noto‘g‘ri!'; return; }
+  USER = found;
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('ub-name').textContent = USER.name;
+  document.getElementById('ub-role').textContent = USER.role;
+  applyRole();
+  nav('dash');
+  toast('Xush kelibsiz, ' + USER.name + '!');
+}
+function logout() {
+  USER = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login').style.display = 'flex';
+  document.getElementById('lg-user').value = ''; document.getElementById('lg-pass').value = '';
+  document.getElementById('lg-err').textContent = '';
+}
+function applyRole() {
+  // huquqlarni cheklash — rolga qarab menyu
+  document.querySelectorAll('#nav a').forEach(a => {
+    const roles = a.dataset.role;
+    if (roles && !roles.split(',').includes(USER.role)) a.classList.add('hidden');
+    else a.classList.remove('hidden');
+  });
+}
+function can(roles) { return roles.includes(USER.role); }
+
+/* ---------- NAV ---------- */
+function nav(v) {
+  document.querySelectorAll('.view').forEach(s => s.classList.remove('active'));
+  document.getElementById('v-' + v).classList.add('active');
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.view === v));
+  if (v === 'dash') renderDash();
+  if (v === 'drugs') renderDrugs();
+  if (v === 'sale') { renderSaleList(); renderCart(); fillClients(); }
+  if (v === 'clients') renderClients();
+  if (v === 'store') renderStore();
+  if (v === 'reports') renderReports();
+  if (v === 'users') renderUsers();
+}
+
+/* ---------- STATUS HELPERS ---------- */
+function drugStatus(dr) {
+  const dt = daysTo(dr.exp);
+  if (dt < 0) return { cls: 'exp', txt: 'Muddati o‘tgan' };
+  if (dt <= EXP_DAYS) return { cls: 'exp', txt: 'Muddati yaqin' };
+  if (dr.qty <= LOW_STOCK) return { cls: 'low', txt: 'Kam qolgan' };
+  return { cls: 'ok', txt: 'Yetarli' };
+}
+
+/* ---------- DASHBOARD ---------- */
+function renderDash() {
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Xayrli tong' : h < 18 ? 'Xayrli kun' : 'Xayrli kech';
+  document.getElementById('dash-greet').textContent = g + ', ' + USER.name + '.';
+
+  const todayStr = new Date().toISOString().slice(0,10);
+  const todaySales = DB.sales.filter(s => s.date.slice(0,10) === todayStr);
+  const todaySum = todaySales.reduce((a,s) => a + s.total, 0);
+  const lowCount = DB.drugs.filter(d => d.qty <= LOW_STOCK).length;
+  const expCount = DB.drugs.filter(d => daysTo(d.exp) <= EXP_DAYS).length;
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat"><div class="lab">Bugungi savdolar</div><div class="val green">${todaySales.length}</div></div>
+    <div class="stat"><div class="lab">Bugungi tushum</div><div class="val">${money(todaySum)}</div></div>
+    <div class="stat"><div class="lab">Kam qolgan dorilar</div><div class="val warn">${lowCount}</div></div>
+    <div class="stat"><div class="lab">Muddati yaqin</div><div class="val danger">${expCount}</div></div>`;
+
+  // ogohlantirish bannerlari
+  let alerts = '';
+  if (lowCount) alerts += `<div class="alert-banner">⚠️ <span><b>${lowCount} ta dori</b> kam qoldi (≤${LOW_STOCK} dona). Omborni to‘ldirish tavsiya etiladi.</span></div>`;
+  if (expCount) alerts += `<div class="alert-banner danger">⏳ <span><b>${expCount} ta dori</b> yaroqlilik muddati yaqinlashmoqda yoki o‘tgan.</span></div>`;
+  document.getElementById('dash-alerts').innerHTML = alerts;
+
+  const last = [...DB.sales].reverse().slice(0,8);
+  document.getElementById('dash-sales').innerHTML = last.length ? last.map(s => `
+    <tr><td>${fmtDate(s.date)}</td><td>${clientName(s.clientId)}</td><td>${userName(s.userId)}</td>
+    <td>${s.pay === 'naqd' ? 'Naqd' : 'Karta'}</td><td class="right mono">${money(s.total)}</td></tr>`).join('')
+    : `<tr><td colspan="5" class="empty">Hozircha savdolar yo‘q</td></tr>`;
+}
+function clientName(id) { const c = DB.clients.find(x => x.id === id); return c ? c.name : '—'; }
+function userName(id) { const u = DB.users.find(x => x.id === id); return u ? u.name : '—'; }
+
+/* ---------- DRUGS ---------- */
+function renderDrugs() {
+  const q = (document.getElementById('drug-search').value || '').toLowerCase();
+  const f = document.getElementById('drug-filter').value;
+  let list = DB.drugs.filter(d => d.name.toLowerCase().includes(q) || d.maker.toLowerCase().includes(q));
+  if (f === 'low') list = list.filter(d => d.qty <= LOW_STOCK);
+  if (f === 'exp') list = list.filter(d => daysTo(d.exp) <= EXP_DAYS);
+  const editable = can(['admin','rahbar','omborchi']);
+  document.getElementById('drugs-body').innerHTML = list.length ? list.map(d => {
+    const st = drugStatus(d);
+    return `<tr>
+      <td><b>${d.name}</b></td><td>${d.type}</td><td>${d.maker}</td><td>${d.dose}</td>
+      <td class="right mono">${money(d.price)}</td><td class="right mono">${d.qty}</td>
+      <td>${fmtDate(d.exp)}</td><td><span class="badge ${st.cls}">${st.txt}</span></td>
+      <td><div class="row-actions">
+        ${editable ? `<button class="iconbtn" onclick="openDrug(${d.id})">✎</button>
+        <button class="iconbtn del" onclick="delDrug(${d.id})">🗑</button>` : '—'}
+      </div></td></tr>`;
+  }).join('') : `<tr><td colspan="9" class="empty">Dori topilmadi</td></tr>`;
+}
+function openDrug(id) {
+  editId = id || null; modalType = 'drug';
+  const d = id ? DB.drugs.find(x => x.id === id) : { name:'', type:'Tabletka', maker:'', dose:'', price:'', qty:'', added:new Date().toISOString().slice(0,10), exp:'' };
+  document.getElementById('modal-title').textContent = id ? 'Dorini tahrirlash' : 'Yangi dori qo‘shish';
+  document.getElementById('modal-body').innerHTML = `
+    <div class="grid2">
+      <div><label>Nomi</label><input id="m-name" value="${d.name}"></div>
+      <div><label>Turi</label><input id="m-type" value="${d.type}"></div>
+      <div><label>Ishlab chiqaruvchi</label><input id="m-maker" value="${d.maker}"></div>
+      <div><label>Doza</label><input id="m-dose" value="${d.dose}"></div>
+      <div><label>Narx (so‘m)</label><input id="m-price" type="number" value="${d.price}"></div>
+      <div><label>Miqdor</label><input id="m-qty" type="number" value="${d.qty}"></div>
+      <div><label>Kelgan sana</label><input id="m-added" type="date" value="${d.added}"></div>
+      <div><label>Yaroqlilik muddati</label><input id="m-exp" type="date" value="${d.exp}"></div>
+    </div>`;
+  document.getElementById('modal-save').onclick = saveDrug;
+  showModal();
+}
+function saveDrug() {
+  const g = id => document.getElementById(id).value;
+  const data = { name:g('m-name').trim(), type:g('m-type').trim(), maker:g('m-maker').trim(), dose:g('m-dose').trim(),
+    price:+g('m-price')||0, qty:+g('m-qty')||0, added:g('m-added'), exp:g('m-exp') };
+  if (!data.name || !data.exp) { toast('Nomi va yaroqlilik muddati majburiy!', 'err'); return; }
+  if (editId) { Object.assign(DB.drugs.find(x => x.id === editId), data); toast('Dori yangilandi'); }
+  else { const nid = nextId('drug'); DB.drugs.push({ id:nid, ...data });
+    DB.moves.push({ id:nextId('move'), date:new Date().toISOString(), drugId:nid, type:'kirim', qty:data.qty, note:'Yangi dori' });
+    toast('Dori qo‘shildi'); }
+  save(); closeModal(); renderDrugs();
+}
+function delDrug(id) {
+  if (!confirm('Bu dorini o‘chirishni tasdiqlaysizmi? Bu amalni qaytarib bo‘lmaydi.')) return;
+  DB.drugs = DB.drugs.filter(x => x.id !== id); save(); renderDrugs(); toast('Dori o‘chirildi', 'warn');
+}
+
+/* ---------- SALE / POS ---------- */
+function renderSaleList() {
+  const q = (document.getElementById('sale-search').value || '').toLowerCase();
+  const list = DB.drugs.filter(d => d.name.toLowerCase().includes(q));
+  document.getElementById('sale-list').innerHTML = list.length ? list.map(d => `
+    <tr><td><b>${d.name}</b><br><small style="color:var(--ink-soft)">${d.dose} · ${d.maker}</small></td>
+    <td class="right mono">${money(d.price)}</td>
+    <td class="right mono">${d.qty <= 0 ? '<span class="badge exp">Tugagan</span>' : d.qty}</td>
+    <td><button class="btn sm" ${d.qty<=0?'disabled style="opacity:.4;cursor:not-allowed"':''} onclick="addCart(${d.id})">+</button></td></tr>`).join('')
+    : `<tr><td colspan="4" class="empty">Dori topilmadi</td></tr>`;
+}
+function fillClients() {
+  document.getElementById('sale-client').innerHTML = '<option value="">— Mijozsiz —</option>' +
+    DB.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
+function addCart(id) {
+  const d = DB.drugs.find(x => x.id === id);
+  const line = cart.find(c => c.id === id);
+  const inCart = line ? line.qty : 0;
+  if (inCart + 1 > d.qty) { toast('Omborda yetarli miqdor yo‘q! (' + d.qty + ' dona)', 'err'); return; }
+  if (line) line.qty++; else cart.push({ id, qty: 1 });
+  renderCart();
+}
+function renderCart() {
+  if (!cart.length) { document.getElementById('cart').innerHTML = '<div class="empty" style="padding:20px">Savatcha bo‘sh</div>';
+    document.getElementById('cart-total').textContent = money(0); return; }
+  let total = 0;
+  document.getElementById('cart').innerHTML = cart.map(c => {
+    const d = DB.drugs.find(x => x.id === c.id); const sub = d.price * c.qty; total += sub;
+    return `<div class="cart-line">
+      <div><div class="nm">${d.name}</div><small style="color:var(--ink-soft)">${money(d.price)}</small></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input class="qty-input" type="number" min="1" max="${d.qty}" value="${c.qty}" onchange="setQty(${c.id}, this.value)">
+        <span class="mono" style="min-width:80px;text-align:right">${money(sub)}</span>
+        <button class="iconbtn del" onclick="rmCart(${c.id})">×</button>
+      </div></div>`;
+  }).join('');
+  document.getElementById('cart-total').textContent = money(total);
+}
+function setQty(id, v) {
+  const d = DB.drugs.find(x => x.id === id); v = +v;
+  if (v > d.qty) { toast('Omborda faqat ' + d.qty + ' dona bor', 'warn'); v = d.qty; }
+  if (v < 1) { rmCart(id); return; }
+  cart.find(c => c.id === id).qty = v; renderCart();
+}
+function rmCart(id) { cart = cart.filter(c => c.id !== id); renderCart(); }
+function setPay(t) { payType = t;
+  document.getElementById('pay-cash').classList.toggle('on', t === 'naqd');
+  document.getElementById('pay-card').classList.toggle('on', t === 'karta'); }
+function confirmSale() {
+  if (!cart.length) { toast('Savatcha bo‘sh!', 'err'); return; }
+  // qoldiq tekshirish
+  for (const c of cart) { const d = DB.drugs.find(x => x.id === c.id);
+    if (c.qty > d.qty) { toast(d.name + ' uchun ombor qoldig‘i yetarli emas!', 'err'); return; } }
+  let total = 0; const items = cart.map(c => { const d = DB.drugs.find(x => x.id === c.id);
+    total += d.price * c.qty; return { drugId: c.id, qty: c.qty, price: d.price }; });
+  const cid = +document.getElementById('sale-client').value || null;
+  DB.sales.push({ id: nextId('sale'), date: new Date().toISOString(), userId: USER.id, clientId: cid, pay: payType, items, total });
+  // ombor qoldig‘ini kamaytirish + chiqim qayd
+  cart.forEach(c => { const d = DB.drugs.find(x => x.id === c.id); d.qty -= c.qty;
+    DB.moves.push({ id: nextId('move'), date: new Date().toISOString(), drugId: c.id, type: 'chiqim', qty: c.qty, note: 'Savdo' }); });
+  save(); cart = []; renderCart(); renderSaleList();
+  toast('Sotuv tasdiqlandi: ' + money(total), 'ok');
+}
+
+/* ---------- CLIENTS ---------- */
+function renderClients() {
+  const q = (document.getElementById('client-search').value || '').toLowerCase();
+  const list = DB.clients.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q));
+  document.getElementById('clients-body').innerHTML = list.length ? list.map(c => {
+    const purchases = DB.sales.filter(s => s.clientId === c.id);
+    const sum = purchases.reduce((a,s) => a + s.total, 0);
+    return `<tr><td><b>${c.name}</b></td><td>${c.phone}</td>
+      <td class="right">${purchases.length}</td><td class="right mono">${money(sum)}</td>
+      <td><div class="row-actions">
+        <button class="iconbtn" onclick="viewClient(${c.id})">👁</button>
+        <button class="iconbtn" onclick="openClient(${c.id})">✎</button>
+        <button class="iconbtn del" onclick="delClient(${c.id})">🗑</button></div></td></tr>`;
+  }).join('') : `<tr><td colspan="5" class="empty">Mijoz topilmadi</td></tr>`;
+}
+function openClient(id) {
+  editId = id || null; modalType = 'client';
+  const c = id ? DB.clients.find(x => x.id === id) : { name:'', phone:'' };
+  document.getElementById('modal-title').textContent = id ? 'Mijozni tahrirlash' : 'Yangi mijoz';
+  document.getElementById('modal-body').innerHTML = `
+    <label>Ism familiya</label><input id="m-cname" value="${c.name}">
+    <label>Telefon raqami</label><input id="m-cphone" value="${c.phone}" placeholder="+998 ..">`;
+  document.getElementById('modal-save').onclick = saveClient;
+  showModal();
+}
+function saveClient() {
+  const name = document.getElementById('m-cname').value.trim();
+  const phone = document.getElementById('m-cphone').value.trim();
+  if (!name) { toast('Ism majburiy!', 'err'); return; }
+  if (editId) { Object.assign(DB.clients.find(x => x.id === editId), { name, phone }); toast('Mijoz yangilandi'); }
+  else { DB.clients.push({ id: nextId('client'), name, phone }); toast('Mijoz qo‘shildi'); }
+  save(); closeModal(); renderClients();
+}
+function delClient(id) {
+  if (!confirm('Mijozni o‘chirishni tasdiqlaysizmi?')) return;
+  DB.clients = DB.clients.filter(x => x.id !== id); save(); renderClients(); toast('Mijoz o‘chirildi', 'warn');
+}
+function viewClient(id) {
+  const c = DB.clients.find(x => x.id === id);
+  const purchases = [...DB.sales].filter(s => s.clientId === id).reverse();
+  modalType = 'view';
+  document.getElementById('modal-title').textContent = c.name + ' — xaridlar tarixi';
+  document.getElementById('modal-body').innerHTML = purchases.length ? `
+    <table><thead><tr><th>Sana</th><th>To‘lov</th><th class="right">Summa</th></tr></thead><tbody>
+    ${purchases.map(s => `<tr><td>${fmtDate(s.date)}</td><td>${s.pay==='naqd'?'Naqd':'Karta'}</td><td class="right mono">${money(s.total)}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="empty">Bu mijozda xaridlar yo‘q</div>';
+  document.getElementById('modal-save').style.display = 'none';
+  showModal();
+}
+
+/* ---------- STORE ---------- */
+function renderStore() {
+  const lowList = DB.drugs.filter(d => d.qty <= LOW_STOCK);
+  const expList = DB.drugs.filter(d => daysTo(d.exp) <= EXP_DAYS);
+  const totalUnits = DB.drugs.reduce((a,d) => a + d.qty, 0);
+  document.getElementById('store-stats').innerHTML = `
+    <div class="stat"><div class="lab">Jami dori turlari</div><div class="val green">${DB.drugs.length}</div></div>
+    <div class="stat"><div class="lab">Jami qoldiq (dona)</div><div class="val">${totalUnits}</div></div>
+    <div class="stat"><div class="lab">Kam qolgan</div><div class="val warn">${lowList.length}</div></div>
+    <div class="stat"><div class="lab">Muddati yaqin</div><div class="val danger">${expList.length}</div></div>`;
+  const moves = [...DB.moves].reverse().slice(0,30);
+  document.getElementById('store-moves').innerHTML = moves.length ? moves.map(m => {
+    const d = DB.drugs.find(x => x.id === m.drugId);
+    return `<tr><td>${fmtDate(m.date)}</td><td>${d ? d.name : '—'}</td>
+      <td><span class="badge ${m.type==='kirim'?'ok':'exp'}">${m.type==='kirim'?'Kirim ↑':'Chiqim ↓'}</span></td>
+      <td class="right mono">${m.qty}</td><td>${m.note}</td></tr>`;
+  }).join('') : `<tr><td colspan="5" class="empty">Harakatlar yo‘q</td></tr>`;
+}
+function openIncome() {
+  modalType = 'income';
+  document.getElementById('modal-title').textContent = 'Ombor kirimi';
+  document.getElementById('modal-body').innerHTML = `
+    <label>Dori</label>
+    <select id="m-idrug">${DB.drugs.map(d => `<option value="${d.id}">${d.name} (qoldiq: ${d.qty})</option>`).join('')}</select>
+    <label>Kelgan miqdor</label><input id="m-iqty" type="number" min="1" value="10">
+    <label>Izoh</label><input id="m-inote" placeholder="Yetkazib beruvchi / izoh">`;
+  document.getElementById('modal-save').onclick = saveIncome;
+  showModal();
+}
+function saveIncome() {
+  const id = +document.getElementById('m-idrug').value;
+  const qty = +document.getElementById('m-iqty').value;
+  if (qty < 1) { toast('Miqdor noto‘g‘ri', 'err'); return; }
+  const d = DB.drugs.find(x => x.id === id); d.qty += qty;
+  DB.moves.push({ id: nextId('move'), date: new Date().toISOString(), drugId: id, type: 'kirim', qty, note: document.getElementById('m-inote').value || 'Kirim' });
+  save(); closeModal(); renderStore(); toast('Kirim qayd etildi');
+}
+
+/* ---------- REPORTS ---------- */
+function renderReports() {
+  const totalRevenue = DB.sales.reduce((a,s) => a + s.total, 0);
+  const monthStr = new Date().toISOString().slice(0,7);
+  const monthRev = DB.sales.filter(s => s.date.slice(0,7) === monthStr).reduce((a,s) => a + s.total, 0);
+  document.getElementById('rep-stats').innerHTML = `
+    <div class="stat"><div class="lab">Jami savdolar</div><div class="val green">${DB.sales.length}</div></div>
+    <div class="stat"><div class="lab">Umumiy tushum</div><div class="val">${money(totalRevenue)}</div></div>
+    <div class="stat"><div class="lab">Joriy oy tushumi</div><div class="val">${money(monthRev)}</div></div>
+    <div class="stat"><div class="lab">Mijozlar soni</div><div class="val">${DB.clients.length}</div></div>`;
+  // eng ko'p sotilgan
+  const agg = {};
+  DB.sales.forEach(s => s.items.forEach(it => {
+    if (!agg[it.drugId]) agg[it.drugId] = { qty:0, rev:0 };
+    agg[it.drugId].qty += it.qty; agg[it.drugId].rev += it.qty * it.price; }));
+  const top = Object.entries(agg).sort((a,b) => b[1].qty - a[1].qty).slice(0,10);
+  document.getElementById('rep-top').innerHTML = top.length ? top.map(([id,v]) => {
+    const d = DB.drugs.find(x => x.id === +id);
+    return `<tr><td>${d ? d.name : '—'}</td><td class="right mono">${v.qty}</td><td class="right mono">${money(v.rev)}</td></tr>`;
+  }).join('') : `<tr><td colspan="3" class="empty">Hozircha savdolar yo‘q</td></tr>`;
+  // kam qolgan
+  const low = DB.drugs.filter(d => d.qty <= LOW_STOCK);
+  document.getElementById('rep-low').innerHTML = low.length ? low.map(d => `<tr><td>${d.name}</td><td class="right mono">${d.qty}</td></tr>`).join('')
+    : `<tr><td colspan="2" class="empty">Yo‘q</td></tr>`;
+  // muddati yaqin
+  const exp = DB.drugs.filter(d => daysTo(d.exp) <= EXP_DAYS).sort((a,b) => new Date(a.exp) - new Date(b.exp));
+  document.getElementById('rep-exp').innerHTML = exp.length ? exp.map(d => `<tr><td>${d.name}</td><td>${fmtDate(d.exp)}</td></tr>`).join('')
+    : `<tr><td colspan="2" class="empty">Yo‘q</td></tr>`;
+}
+
+/* ---------- USERS ---------- */
+function renderUsers() {
+  document.getElementById('users-body').innerHTML = DB.users.map(u => `
+    <tr><td><b>${u.name}</b></td><td>${u.login}</td><td style="text-transform:capitalize">${u.role}</td>
+    <td><div class="row-actions">
+      <button class="iconbtn" onclick="openUser(${u.id})">✎</button>
+      ${u.role==='admin'?'':`<button class="iconbtn del" onclick="delUser(${u.id})">🗑</button>`}
+    </div></td></tr>`).join('');
+}
+function openUser(id) {
+  editId = id || null; modalType = 'user';
+  const u = id ? DB.users.find(x => x.id === id) : { name:'', login:'', pass:'', role:'farmatsevt' };
+  document.getElementById('modal-title').textContent = id ? 'Foydalanuvchini tahrirlash' : 'Yangi foydalanuvchi';
+  document.getElementById('modal-body').innerHTML = `
+    <label>Ism familiya</label><input id="m-uname" value="${u.name}">
+    <label>Login</label><input id="m-ulogin" value="${u.login}">
+    <label>Parol</label><input id="m-upass" value="${u.pass}">
+    <label>Rol</label>
+    <select id="m-urole">
+      <option value="admin" ${u.role==='admin'?'selected':''}>Administrator</option>
+      <option value="rahbar" ${u.role==='rahbar'?'selected':''}>Rahbar</option>
+      <option value="farmatsevt" ${u.role==='farmatsevt'?'selected':''}>Farmatsevt</option>
+      <option value="omborchi" ${u.role==='omborchi'?'selected':''}>Omborchi</option>
+    </select>`;
+  document.getElementById('modal-save').onclick = saveUser;
+  showModal();
+}
+function saveUser() {
+  const g = id => document.getElementById(id).value;
+  const data = { name:g('m-uname').trim(), login:g('m-ulogin').trim(), pass:g('m-upass'), role:g('m-urole') };
+  if (!data.name || !data.login || !data.pass) { toast('Barcha maydonlar majburiy!', 'err'); return; }
+  if (DB.users.some(u => u.login === data.login && u.id !== editId)) { toast('Bu login band!', 'err'); return; }
+  if (editId) { Object.assign(DB.users.find(x => x.id === editId), data); toast('Foydalanuvchi yangilandi'); }
+  else { DB.users.push({ id: nextId('user'), ...data }); toast('Foydalanuvchi qo‘shildi'); }
+  save(); closeModal(); renderUsers();
+}
+function delUser(id) {
+  if (id === USER.id) { toast('O‘zingizni o‘chira olmaysiz!', 'err'); return; }
+  if (!confirm('Foydalanuvchini o‘chirishni tasdiqlaysizmi?')) return;
+  DB.users = DB.users.filter(x => x.id !== id); save(); renderUsers(); toast('Foydalanuvchi o‘chirildi', 'warn');
+}
+
+/* ---------- MODAL ---------- */
+function showModal() { document.getElementById('modal-save').style.display = ''; document.getElementById('modal-bg').classList.add('show'); }
+function closeModal() { document.getElementById('modal-bg').classList.remove('show'); editId = null; modalType = null; }
+document.getElementById('modal-bg').addEventListener('click', e => { if (e.target.id === 'modal-bg') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); if (e.key === 'Enter' && document.getElementById('login').style.display !== 'none') doLogin(); });
+
+/* ---------- INIT ---------- */
+load();
+</script>
+</body>
+</html>
